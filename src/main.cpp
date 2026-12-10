@@ -24,6 +24,17 @@ float random_between(float low, float high) {
     return low + (high - low) * (float)rand() / (float)RAND_MAX;
 }
 
+void make_planets(Planet planets[], int count) {
+    for (int i = 0; i < count; i++) {
+        planets[i].x = 250.0f + i * 170.0f + random_between(60.0f, 110.0f);
+        planets[i].y = random_between(100.0f, 620.0f);
+        planets[i].radius = random_between(25.0f, 60.0f);
+        planets[i].r = random_between(0.3f, 1.0f);
+        planets[i].g = random_between(0.3f, 1.0f);
+        planets[i].b = random_between(0.3f, 1.0f);
+    }
+}
+
 void apply_gravity(Probe& probe, Planet planets[], int count, float dt) {
     for (int i = 0; i < count; i++) {
         float dx = planets[i].x - probe.x;
@@ -85,14 +96,10 @@ int main() {
 
     srand(time(NULL));
     Planet planets[PLANET_COUNT];
-    for (int i = 0; i < PLANET_COUNT; i++) {
-        planets[i].x = 250.0f + i * 170.0f + random_between(60.0f, 110.0f);
-        planets[i].y = random_between(100.0f, 620.0f);
-        planets[i].radius = random_between(25.0f, 60.0f);
-        planets[i].r = random_between(0.3f, 1.0f);
-        planets[i].g = random_between(0.3f, 1.0f);
-        planets[i].b = random_between(0.3f, 1.0f);
-    }
+    make_planets(planets, PLANET_COUNT);
+
+    float goal_y = random_between(100.0f, 620.0f);
+    int score = 0;
 
 
     Probe probe = {START_X, START_Y, 0.0f, 0.0f};
@@ -133,6 +140,17 @@ int main() {
             probe.y += probe.vy * dt;
             apply_gravity(probe, planets, PLANET_COUNT, dt / 2.0f);
 
+            if (distance_between(probe.x, probe.y, GOAL_X, goal_y) < GOAL_RADIUS + PROBE_RADIUS) {
+                score++;
+                string title = "Gravity Slingshot - poeni: " + to_string(score);
+                glfwSetWindowTitle(window, title.c_str());
+
+                make_planets(planets, PLANET_COUNT);
+                goal_y = random_between(100.0f, 620.0f);
+                probe = {START_X, START_Y, 0.0f, 0.0f};
+                launched = false;
+            }
+
             if (probe_crashed(probe, planets, PLANET_COUNT)) {
                 probe = {START_X, START_Y, 0.0f, 0.0f};
                 launched = false;
@@ -164,6 +182,9 @@ int main() {
         glUniform2f(glGetUniformLocation(program, "uAim"), aim_x, aim_y);
         glUniform2f(glGetUniformLocation(program, "uProbe"), probe.x, probe.y);
         glUniform1f(glGetUniformLocation(program, "uProbeRadius"), PROBE_RADIUS);
+
+        glUniform2f(glGetUniformLocation(program, "uGoal"), GOAL_X, goal_y);
+        glUniform1f(glGetUniformLocation(program, "uGoalRadius"), GOAL_RADIUS);
 
         glBindVertexArray(quad_vao);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
