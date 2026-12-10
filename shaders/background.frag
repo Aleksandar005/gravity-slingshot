@@ -9,8 +9,7 @@ uniform vec3 uPlanetColors[10];
 uniform vec2 uProbe;
 uniform float uProbeRadius;
 uniform vec2 uAim;
-uniform vec2 uGoal;
-uniform float uGoalRadius;
+uniform vec2 uWindowSize;
 
 float random(vec2 p){
     return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -31,7 +30,7 @@ vec3 draw_planet(vec3 color, vec2 position, vec2 center, float radius, vec3 plan
 }
 
 void main() {
-    vec2 position = vUV * vec2(1280.0, 720.0);
+    vec2 position = vUV * uWindowSize;
     vec2 local = mod(position, 60.0);
     vec2 cell = floor(position / 60.0);
 
@@ -50,12 +49,6 @@ void main() {
 
     for(int i = 0; i < uPlanetCount; i++){
         color = draw_planet(color, position, uPlanets[i].xy, uPlanets[i].z, uPlanetColors[i]);
-    }
-
-    float goalDist = length(position - uGoal);
-    float ring = uGoalRadius + 3.0 * sin(uTime * 4.0);
-    if(abs(goalDist - ring) < 2.0){
-        color = vec3(0.4, 1.0, 0.6);
     }
 
     for(int i = 1; i <= 8; i++){

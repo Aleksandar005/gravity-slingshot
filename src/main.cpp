@@ -5,6 +5,8 @@
 #include "opengl.h"
 #include <string>
 #include <cmath>
+#include <cstdlib>
+#include <ctime>
 #include "constants.h"
 
 using namespace std;
@@ -25,10 +27,11 @@ float random_between(float low, float high) {
 }
 
 void make_planets(Planet planets[], int count) {
+    float column = 850.0f / count;
     for (int i = 0; i < count; i++) {
-        planets[i].x = 250.0f + i * 170.0f + random_between(60.0f, 110.0f);
+        planets[i].x = 250.0f + i * column + random_between(60.0f, 110.0f);
         planets[i].y = random_between(100.0f, 620.0f);
-        planets[i].radius = random_between(25.0f, 60.0f);
+        planets[i].radius = random_between(0.15f * column, 0.35f * column);
         planets[i].r = random_between(0.3f, 1.0f);
         planets[i].g = random_between(0.3f, 1.0f);
         planets[i].b = random_between(0.3f, 1.0f);
@@ -61,7 +64,6 @@ bool probe_crashed(Probe probe, Planet planets[], int count) {
     for (int i = 0; i < count; i++) {
         float dist = distance_between(probe.x, probe.y, planets[i].x, planets[i].y);
         if (dist < planets[i].radius + PROBE_RADIUS) {
-            // 8.0 je od proba
             return true;
         }
     }
@@ -93,6 +95,24 @@ int main() {
 
     init_quad();
     GLuint program = make_program("fullscreen.vert", "background.frag");
+    GLuint screen_program = make_program("fullscreen.vert", "screen.frag");
+
+    int screen_width, screen_height;
+    glfwGetFramebufferSize(window, &screen_width, &screen_height);
+
+    GLuint scene_texture;
+    glGenTextures(1, &scene_texture);
+    glBindTexture(GL_TEXTURE_2D, scene_texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, screen_width, screen_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    GLuint scene_fbo;
+    glGenFramebuffers(1, &scene_fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, scene_fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, scene_texture, 0);
 
     srand(time(NULL));
     Planet planets[PLANET_COUNT];
@@ -162,6 +182,7 @@ int main() {
             launched = false;
         }
 
+        glBindFramebuffer(GL_FRAMEBUFFER, scene_fbo);
         glClearColor(0.05f, 0.03f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
 
@@ -183,10 +204,18 @@ int main() {
         glUniform2f(glGetUniformLocation(program, "uProbe"), probe.x, probe.y);
         glUniform1f(glGetUniformLocation(program, "uProbeRadius"), PROBE_RADIUS);
 
-        glUniform2f(glGetUniformLocation(program, "uGoal"), GOAL_X, goal_y);
-        glUniform1f(glGetUniformLocation(program, "uGoalRadius"), GOAL_RADIUS);
+        glUniform2f(glGetUniformLocation(program, "uWindowSize"), WINDOW_WIDTH, WINDOW_HEIGHT);
 
         glBindVertexArray(quad_vao);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glUseProgram(screen_program);
+        glUniform2f(glGetUniformLocation(screen_program, "uWindowSize"), WINDOW_WIDTH, WINDOW_HEIGHT);
+        glUniform2f(glGetUniformLocation(screen_program, "uGoal"), GOAL_X, goal_y);
+        glUniform1f(glGetUniformLocation(screen_program, "uGoalRadius"), GOAL_RADIUS);
+
+        glBindTexture(GL_TEXTURE_2D, scene_texture);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
         glfwSwapBuffers(window);
