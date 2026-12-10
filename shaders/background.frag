@@ -6,6 +6,8 @@ uniform float uTime;
 uniform int uPlanetCount;
 uniform vec3 uPlanets[10];
 uniform vec3 uPlanetColors[10];
+uniform vec2 uProbe;
+uniform vec2 uAim;
 
 float random(vec2 p){
     return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -14,7 +16,12 @@ float random(vec2 p){
 vec3 draw_planet(vec3 color, vec2 position, vec2 center, float radius, vec3 planetColor) {
     float planetDist = length(position - center);
     if (planetDist < radius) {
-        color = planetColor;
+        vec2 offset = position - center;
+        float height = sqrt(radius * radius - planetDist * planetDist);
+        vec3 normal = vec3(offset, height) / radius;
+        vec3 light = normalize(vec3(-1.0, 1.0, 1.0));
+        float brightness = max(dot(normal, light), 0.05);
+        color = planetColor * brightness;
     }
 
     return color;
@@ -41,6 +48,15 @@ void main() {
     for(int i = 0; i < uPlanetCount; i++){
         color = draw_planet(color, position, uPlanets[i].xy, uPlanets[i].z, uPlanetColors[i]);
     }
+
+    for(int i = 1; i <= 8; i++){
+        vec2 point = uProbe + uAim * float(i) / 8.0;
+        if (length(position - point) < 3.0){
+            color = vec3(1.0, 1.0, 1.0);
+        }
+}
+
+    color = draw_planet(color, position, uProbe, 8.0, vec3(1.0, 1.0, 1.0));
 
     fragColor = vec4(color, 1.0);
 }
