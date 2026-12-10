@@ -7,6 +7,7 @@ uniform int uPlanetCount;
 uniform vec3 uPlanets[10];
 uniform vec3 uPlanetColors[10];
 uniform vec2 uProbe;
+uniform float uProbeRadius;
 uniform vec2 uAim;
 
 float random(vec2 p){
@@ -56,7 +57,7 @@ void main() {
         }
 }
 
-    color = draw_planet(color, position, uProbe, 8.0, vec3(1.0, 1.0, 1.0));
+    color = draw_planet(color, position, uProbe, uProbeRadius, vec3(1.0, 1.0, 1.0));
 
     fragColor = vec4(color, 1.0);
 }
