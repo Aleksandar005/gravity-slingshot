@@ -3,9 +3,21 @@
 in vec2 vUV;
 out vec4 fragColor;
 uniform float uTime;
+uniform int uPlanetCount;
+uniform vec3 uPlanets[10];
+uniform vec3 uPlanetColors[10];
 
 float random(vec2 p){
     return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+vec3 draw_planet(vec3 color, vec2 position, vec2 center, float radius, vec3 planetColor) {
+    float planetDist = length(position - center);
+    if (planetDist < radius) {
+        color = planetColor;
+    }
+
+    return color;
 }
 
 void main() {
@@ -25,5 +37,10 @@ void main() {
         float blink = 0.6 + 0.4 * sin(uTime * 2.0 + phase);
         color += random(cell + 31.0) * blink;
     }
+
+    for(int i = 0; i < uPlanetCount; i++){
+        color = draw_planet(color, position, uPlanets[i].xy, uPlanets[i].z, uPlanetColors[i]);
+    }
+
     fragColor = vec4(color, 1.0);
 }
