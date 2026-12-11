@@ -2,25 +2,14 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <iostream>
-#include "opengl.h"
 #include <string>
-#include <cmath>
 #include <cstdlib>
 #include <ctime>
+#include "opengl.h"
 #include "constants.h"
+#include "physics.h"
 
 using namespace std;
-
-struct Planet {
-    float x, y;
-    float radius;
-    float r, g, b;
-};
-
-struct Probe {
-    float x, y;
-    float vx, vy;
-};
 
 float random_between(float low, float high) {
     return low + (high - low) * (float)rand() / (float)RAND_MAX;
@@ -29,47 +18,13 @@ float random_between(float low, float high) {
 void make_planets(Planet planets[], int count) {
     float column = 850.0f / count;
     for (int i = 0; i < count; i++) {
-        planets[i].x = 250.0f + i * column + random_between(60.0f, 110.0f);
+        planets[i].x = 250.0f + i * column + random_between(0.35f * column, 0.65f * column);
         planets[i].y = random_between(100.0f, 620.0f);
         planets[i].radius = random_between(0.15f * column, 0.35f * column);
         planets[i].r = random_between(0.3f, 1.0f);
         planets[i].g = random_between(0.3f, 1.0f);
         planets[i].b = random_between(0.3f, 1.0f);
     }
-}
-
-void apply_gravity(Probe& probe, Planet planets[], int count, float dt) {
-    for (int i = 0; i < count; i++) {
-        float dx = planets[i].x - probe.x;
-        float dy = planets[i].y - probe.y;
-        float dist = sqrt(dx * dx + dy * dy);
-        if (dist < planets[i].radius) {
-            dist = planets[i].radius;
-        }
-
-        float mass = planets[i].radius * planets[i].radius;
-        float pull = GRAVITY * mass / (dist * dist);
-        probe.vx += pull * dx / dist * dt;
-        probe.vy += pull * dy / dist * dt;
-    }
-}
-
-float distance_between(float x1, float y1, float x2, float y2) {
-    float dx = x2 - x1;
-    float dy = y2 - y1;
-    return sqrt(dx * dx + dy * dy);
-}
-
-bool probe_crashed(Probe probe, Planet planets[], int count) {
-    for (int i = 0; i < count; i++) {
-        float dist = distance_between(probe.x, probe.y, planets[i].x, planets[i].y);
-        if (dist < planets[i].radius + PROBE_RADIUS) {
-            return true;
-        }
-    }
-
-    return probe.x < -OUT_MARGIN || probe.x > WINDOW_WIDTH + OUT_MARGIN || probe.y < -OUT_MARGIN || probe.y > WINDOW_HEIGHT + OUT_MARGIN;
-
 }
 
 int main() {
@@ -121,7 +76,6 @@ int main() {
     float goal_y = random_between(100.0f, 620.0f);
     int score = 0;
 
-
     Probe probe = {START_X, START_Y, 0.0f, 0.0f};
     bool aiming = false;
     bool launched = false;
@@ -139,9 +93,13 @@ int main() {
         glfwGetCursorPos(window, &mouse_x, &mouse_y);
         mouse_y = WINDOW_HEIGHT - mouse_y;
         bool pressed = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+
         float now = glfwGetTime();
         float dt = now - last_time;
         last_time = now;
+        if (dt > 0.05f) {
+            dt = 0.05f;
+        }
 
         if (pressed && !launched && !aiming) {
             aiming = true;
@@ -155,14 +113,11 @@ int main() {
             launched = true;
         }
         if (launched) {
-            apply_gravity(probe, planets, PLANET_COUNT, dt / 2.0f);
-            probe.x += probe.vx * dt;
-            probe.y += probe.vy * dt;
-            apply_gravity(probe, planets, PLANET_COUNT, dt / 2.0f);
+            move_probe(probe, planets, PLANET_COUNT, dt);
 
             if (distance_between(probe.x, probe.y, GOAL_X, goal_y) < GOAL_RADIUS + PROBE_RADIUS) {
                 score++;
-                string title = "Gravity Slingshot - poeni: " + to_string(score);
+                string title = "Gravity Slingshot - points: " + to_string(score);
                 glfwSetWindowTitle(window, title.c_str());
 
                 make_planets(planets, PLANET_COUNT);
