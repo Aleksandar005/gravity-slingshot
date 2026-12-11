@@ -11,12 +11,14 @@ add_library(glad STATIC external/glad/src/gl.c)
 target_include_directories(glad PUBLIC external/glad/include)
 
 add_executable(gravity_slingshot
-    src/main.cpp
-    src/opengl.cpp
-    src/physics.cpp
-    src/game.cpp
-    src/rendering.cpp)
-target_include_directories(gravity_slingshot PRIVATE src)
+        src/main.cpp
+        src/opengl.cpp
+        src/physics.cpp
+        src/game.cpp
+        src/rendering.cpp
+        src/stb.cpp)
+target_include_directories(gravity_slingshot PRIVATE src external/stb)
 target_link_libraries(gravity_slingshot PRIVATE glfw glad ${CMAKE_DL_LIBS})
 target_compile_definitions(gravity_slingshot PRIVATE
-    SHADER_DIR="${CMAKE_CURRENT_SOURCE_DIR}/shaders")
+        SHADER_DIR="${CMAKE_CURRENT_SOURCE_DIR}/shaders"
+        ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")

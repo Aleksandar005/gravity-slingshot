@@ -9,7 +9,6 @@ uniform int uPlanetCount;
 uniform vec3 uPlanets[MAX_PLANETS];
 uniform vec3 uPlanetColors[MAX_PLANETS];
 uniform vec2 uProbe;
-uniform float uProbeRadius;
 uniform vec2 uAim;
 uniform vec2 uWindowSize;
 
@@ -58,9 +57,7 @@ void main() {
         if (length(position - point) < 3.0){
             color = vec3(1.0, 1.0, 1.0);
         }
-}
-
-    color = draw_planet(color, position, uProbe, uProbeRadius, vec3(1.0, 1.0, 1.0));
+    }
 
     fragColor = vec4(color, 1.0);
 }

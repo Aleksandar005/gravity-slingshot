@@ -15,3 +15,5 @@ const float BLACK_HOLE_MASS = 20000.0f;
 const int TRAIL_LENGTH = 40;
 const float TRAIL_INTERVAL = 0.04f;
 const float TRAIL_LIFETIME = 1.0f;
+const float PROBE_WIDTH = 40.0f;
+const float PROBE_HEIGHT = 30.0f;

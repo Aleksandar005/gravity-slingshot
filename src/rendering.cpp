@@ -1,6 +1,8 @@
 #include "rendering.h"
 #include "opengl.h"
 #include <cstddef>
+#include <iostream>
+#include <stb_image.h>
 #include <string>
 
 using namespace std;
@@ -13,6 +15,8 @@ static GLuint trail_program = 0;
 static GLuint trail_vao = 0;
 static GLuint trail_vbo = 0;
 static float pixel_scale = 1.0f;
+static GLuint probe_program = 0;
+static GLuint probe_texture = 0;
 
 static void make_scene_texture(int width, int height) {
     glGenTextures(1, &scene_texture);
@@ -35,25 +39,48 @@ static void make_trail_buffer() {
 
     glBindVertexArray(trail_vao);
     glBindBuffer(GL_ARRAY_BUFFER, trail_vbo);
-
     glBufferData(GL_ARRAY_BUFFER, sizeof(TrailPoint) * TRAIL_LENGTH, NULL, GL_DYNAMIC_DRAW);
 
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(TrailPoint), (void*)offsetof(TrailPoint, x));
     glEnableVertexAttribArray(0);
-
     glVertexAttribPointer(1, 1, GL_FLOAT, GL_FALSE, sizeof(TrailPoint), (void*)offsetof(TrailPoint, life));
     glEnableVertexAttribArray(1);
+}
+
+static GLuint load_texture(const char* filename) {
+    string path = string(ASSET_DIR) + "/" + filename;
+    int width, height, channels;
+    stbi_set_flip_vertically_on_load(true);
+    unsigned char* pixels = stbi_load(path.c_str(), &width, &height, &channels, 4);
+    if (!pixels) {
+        cout << "Ne mogu da ucitam sliku: " << path << endl;
+        return 0;
+    }
+
+    GLuint texture;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    stbi_image_free(pixels);
+    return texture;
 }
 
 void init_rendering(int screen_width, int screen_height) {
     init_quad();
     scene_program = make_program("fullscreen.vert", "background.frag");
     screen_program = make_program("fullscreen.vert", "screen.frag");
-    make_scene_texture(screen_width, screen_height);
-
     trail_program = make_program("trail.vert", "trail.frag");
+    make_scene_texture(screen_width, screen_height);
     make_trail_buffer();
     pixel_scale = screen_width / WINDOW_WIDTH;
+
+    probe_program = make_program("probe.vert", "probe.frag");
+    probe_texture = load_texture("probe.png");
 }
 
 static void draw_trail(Game& game) {
@@ -69,6 +96,23 @@ static void draw_trail(Game& game) {
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDrawArrays(GL_POINTS, 0, TRAIL_LENGTH);
+    glDisable(GL_BLEND);
+}
+
+static void draw_probe(Game& game) {
+    glUseProgram(probe_program);
+    glUniform2f(glGetUniformLocation(probe_program, "uWindowSize"), WINDOW_WIDTH, WINDOW_HEIGHT);
+    glUniform2f(glGetUniformLocation(probe_program, "uCenter"), game.probe.x, game.probe.y);
+    glUniform2f(glGetUniformLocation(probe_program, "uHalfSize"), PROBE_WIDTH / 2.0f, PROBE_HEIGHT / 2.0f);
+    float angle = game.probe_angle - 3.14159f / 2.0f;
+    glUniform1f(glGetUniformLocation(probe_program, "uAngle"), angle);
+
+    glBindTexture(GL_TEXTURE_2D, probe_texture);
+    glBindVertexArray(quad_vao);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     glDisable(GL_BLEND);
 }
 
@@ -91,12 +135,12 @@ void draw_scene(Game& game, float time) {
 
     glUniform2f(glGetUniformLocation(scene_program, "uAim"), game.aim_x, game.aim_y);
     glUniform2f(glGetUniformLocation(scene_program, "uProbe"), game.probe.x, game.probe.y);
-    glUniform1f(glGetUniformLocation(scene_program, "uProbeRadius"), PROBE_RADIUS);
 
     glBindVertexArray(quad_vao);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
     draw_trail(game);
+    draw_probe(game);
 }
 
 void draw_screen(Game& game) {

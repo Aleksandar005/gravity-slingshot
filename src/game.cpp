@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <string>
+#include <cmath>
 
 using namespace std;
 
@@ -72,6 +73,7 @@ void start_game(Game& game) {
     game.aiming = false;
     game.aim_x = 0.0f;
     game.aim_y = 0.0f;
+    game.probe_angle = 0.0f;
 
     for (int i = 0; i < TRAIL_LENGTH; i++) {
         game.trail[i] = {0.0f, 0.0f, 0.0f};
@@ -124,6 +126,12 @@ void update_game(Game& game, GLFWwindow* window, float dt) {
         if (probe_crashed(game.probe, game.planets, game.planet_count)) {
             reset_probe(game);
         }
+    }
+
+    if (game.launched) {
+        game.probe_angle = atan2(game.probe.vy, game.probe.vx);
+    } else if (game.aiming && (game.aim_x != 0.0f || game.aim_y != 0.0f)) {
+        game.probe_angle = atan2(game.aim_y, game.aim_x);
     }
 
     update_trail(game, dt);

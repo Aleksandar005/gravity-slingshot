@@ -60,6 +60,11 @@ Moguće je ići samo sa nižeg nivoa na viši, odnosno ne postoje penali ukoliko
 - Trag iza sonde: kružni niz tačaka u VBO-u koji se svaki frejm osvežava
 - Veličina, boja i providnost tačke zavise od njene starosti, providnost se meša sa pozadinom.
 
+**Sonda kao slika**
+- Slika broda se učitava iz PNG fajla (`stb_image`) u teksturu.
+- Crta se na pravougaoniku koji vertex šejder `probe.vert` smanjuje, okreće matricom rotacije i pomera na mesto sonde; ugao je smer brzine (`atan2`), a pri nišanjenju smer nišana.
+- Providni delovi slike se mešaju sa pozadinom (blending). Za sudare se sonda i dalje računa kao krug.
+
 **Pravila igre i organizacija koda**
 - Sudari krug-krug (sonda-planeta, sonda-crna rupa), izlazak van ekrana, poeni i nivoi.
 - Kod je podeljen po zaduženjima:
@@ -68,11 +73,14 @@ Moguće je ići samo sa nižeg nivoa na viši, odnosno ne postoje penali ukoliko
     - `physics.h/.cpp`: gravitacija, pomeranje sonde, sudari
     - `rendering.h/.cpp`: tekstura, framebuffer, slanje uniforma i crtanje
     - `constants.h`: podesive konstante
-    - `shaders/`: `fullscreen.vert`, `background.frag` (scena), `screen.frag` (sočivo i sjaj)
+    - `shaders/`: `fullscreen.vert`, `background.frag` (scena), `screen.frag` (sočivo i sjaj), `trail.vert` i `trail.frag` (trag), `probe.vert` i `probe.frag` (sonda)
+    - `assets/`: slika broda
 
 ## Šta je preuzeto
 
 - GLFW i glad (`external/`), kao na vežbama
 - `src/opengl.h` i `src/opengl.cpp`: pomoćne funkcije sa vežbi (učitavanje i kompajliranje šejdera, pravougaonik preko ekrana), uz manje izmene
 - Hash funkcija `random` u `background.frag` je poznata formula `fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453)`.
-- Nisu korišćene slike niti zvuk.
+- Slika broda: Kenney, „Space Shooter Redux“ (https://kenney.nl/assets/space-shooter-redux), licenca CC0.
+- `stb_image.h` (`external/stb/`), za učitavanje slike, kao na vežbama.
+- Nije korišćen zvuk.

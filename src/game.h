@@ -21,6 +21,7 @@ struct Game {
     bool launched;
     float start_x, start_y;
     float aim_x, aim_y;
+    float probe_angle;
 
     TrailPoint trail[TRAIL_LENGTH];
     int trail_next;
