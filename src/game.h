@@ -6,7 +6,8 @@
 struct GLFWwindow;
 
 struct Game {
-    Planet planets[PLANET_COUNT];
+    Planet planets[MAX_PLANETS];
+    int planet_count;
     Probe probe;
     float goal_y;
     int score;

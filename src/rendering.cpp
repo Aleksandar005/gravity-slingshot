@@ -40,8 +40,8 @@ void draw_scene(Game& game, float time) {
     glUniform1f(glGetUniformLocation(scene_program, "uTime"), time);
     glUniform2f(glGetUniformLocation(scene_program, "uWindowSize"), WINDOW_WIDTH, WINDOW_HEIGHT);
 
-    glUniform1i(glGetUniformLocation(scene_program, "uPlanetCount"), PLANET_COUNT);
-    for (int i = 0; i < PLANET_COUNT; i++) {
+    glUniform1i(glGetUniformLocation(scene_program, "uPlanetCount"), game.planet_count);
+    for (int i = 0; i < game.planet_count; i++) {
         string place = "uPlanets[" + to_string(i) + "]";
         string paint = "uPlanetColors[" + to_string(i) + "]";
         glUniform3f(glGetUniformLocation(scene_program, place.c_str()), game.planets[i].x, game.planets[i].y, game.planets[i].radius);

@@ -1,11 +1,13 @@
 #version 330 core
 
+const int MAX_PLANETS = 10;
+
 in vec2 vUV;
 out vec4 fragColor;
 uniform float uTime;
 uniform int uPlanetCount;
-uniform vec3 uPlanets[10];
-uniform vec3 uPlanetColors[10];
+uniform vec3 uPlanets[MAX_PLANETS];
+uniform vec3 uPlanetColors[MAX_PLANETS];
 uniform vec2 uProbe;
 uniform float uProbeRadius;
 uniform vec2 uAim;

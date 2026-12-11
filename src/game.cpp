@@ -17,7 +17,13 @@ static void make_planets(Planet planets[], int count) {
     for (int i = 0; i < count; i++) {
         planets[i].x = 250.0f + i * column + random_between(0.35f * column, 0.65f * column);
         planets[i].y = random_between(100.0f, 620.0f);
-        planets[i].radius = random_between(0.15f * column, 0.35f * column);
+
+        float size = column;
+        if (size > 170.0f) {
+            size = 170.0f;
+        }
+        planets[i].radius = random_between(0.15f * size, 0.35f * size);
+
         planets[i].r = random_between(0.3f, 1.0f);
         planets[i].g = random_between(0.3f, 1.0f);
         planets[i].b = random_between(0.3f, 1.0f);
@@ -30,7 +36,7 @@ static void reset_probe(Game& game) {
 }
 
 static void new_level(Game& game) {
-    make_planets(game.planets, PLANET_COUNT);
+    make_planets(game.planets, game.planet_count);
     game.goal_y = random_between(100.0f, 620.0f);
     reset_probe(game);
 }
@@ -38,6 +44,7 @@ static void new_level(Game& game) {
 void start_game(Game& game) {
     srand(time(NULL));
     game.score = 0;
+    game.planet_count = START_PLANETS;
     game.aiming = false;
     game.aim_x = 0.0f;
     game.aim_y = 0.0f;
@@ -71,16 +78,19 @@ void update_game(Game& game, GLFWwindow* window, float dt) {
     }
 
     if (game.launched) {
-        move_probe(game.probe, game.planets, PLANET_COUNT, game.goal_y, dt);
+        move_probe(game.probe, game.planets, game.planet_count, game.goal_y, dt);
 
         if (distance_between(game.probe.x, game.probe.y, GOAL_X, game.goal_y) < GOAL_RADIUS + PROBE_RADIUS) {
             game.score++;
+            if (game.planet_count < MAX_PLANETS) {
+                game.planet_count++;
+            }
             string title = "Gravity Slingshot - points: " + to_string(game.score);
             glfwSetWindowTitle(window, title.c_str());
             new_level(game);
         }
 
-        if (probe_crashed(game.probe, game.planets, PLANET_COUNT)) {
+        if (probe_crashed(game.probe, game.planets, game.planet_count)) {
             reset_probe(game);
         }
     }
