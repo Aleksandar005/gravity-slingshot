@@ -5,6 +5,11 @@
 
 struct GLFWwindow;
 
+struct TrailPoint {
+    float x, y;
+    float life;
+};
+
 struct Game {
     Planet planets[MAX_PLANETS];
     int planet_count;
@@ -16,6 +21,10 @@ struct Game {
     bool launched;
     float start_x, start_y;
     float aim_x, aim_y;
+
+    TrailPoint trail[TRAIL_LENGTH];
+    int trail_next;
+    float trail_timer;
 };
 
 void start_game(Game& game);

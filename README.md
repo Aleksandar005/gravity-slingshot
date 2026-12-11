@@ -56,6 +56,10 @@ Moguće je ići samo sa nižeg nivoa na viši, odnosno ne postoje penali ukoliko
 - Njutnova gravitacija svih planeta i crne rupe (masa planeta srazmerna kvadratu poluprečnika).
 - Integracija u koraku, polovina promene brzine pre pomeranja, pomeranje, druga polovina posle (tačnije od klasičnog Ojlera).
 
+**Čestice**
+- Trag iza sonde: kružni niz tačaka u VBO-u koji se svaki frejm osvežava
+- Veličina, boja i providnost tačke zavise od njene starosti, providnost se meša sa pozadinom.
+
 **Pravila igre i organizacija koda**
 - Sudari krug-krug (sonda-planeta, sonda-crna rupa), izlazak van ekrana, poeni i nivoi.
 - Kod je podeljen po zaduženjima:

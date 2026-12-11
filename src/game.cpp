@@ -33,12 +33,36 @@ static void make_planets(Planet planets[], int count) {
 static void reset_probe(Game& game) {
     game.probe = {START_X, START_Y, 0.0f, 0.0f};
     game.launched = false;
+
+    for (int i = 0; i < TRAIL_LENGTH; i++) {
+        game.trail[i].life = 0.0f;
+    }
 }
 
 static void new_level(Game& game) {
     make_planets(game.planets, game.planet_count);
     game.goal_y = random_between(100.0f, 620.0f);
     reset_probe(game);
+}
+
+static void update_trail(Game& game, float dt) {
+    for (int i = 0; i < TRAIL_LENGTH; i++) {
+        game.trail[i].life -= dt / TRAIL_LIFETIME;
+        if (game.trail[i].life < 0.0f) {
+            game.trail[i].life = 0.0f;
+        }
+    }
+
+    if (!game.launched) {
+        return;
+    }
+
+    game.trail_timer += dt;
+    if (game.trail_timer >= TRAIL_INTERVAL) {
+        game.trail_timer = 0.0f;
+        game.trail[game.trail_next] = {game.probe.x, game.probe.y, 1.0f};
+        game.trail_next = (game.trail_next + 1) % TRAIL_LENGTH;
+    }
 }
 
 void start_game(Game& game) {
@@ -48,6 +72,13 @@ void start_game(Game& game) {
     game.aiming = false;
     game.aim_x = 0.0f;
     game.aim_y = 0.0f;
+
+    for (int i = 0; i < TRAIL_LENGTH; i++) {
+        game.trail[i] = {0.0f, 0.0f, 0.0f};
+    }
+    game.trail_next = 0;
+    game.trail_timer = 0.0f;
+
     new_level(game);
 }
 
@@ -94,6 +125,8 @@ void update_game(Game& game, GLFWwindow* window, float dt) {
             reset_probe(game);
         }
     }
+
+    update_trail(game, dt);
 
     if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS) {
         reset_probe(game);

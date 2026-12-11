@@ -1,5 +1,6 @@
 #include "rendering.h"
 #include "opengl.h"
+#include <cstddef>
 #include <string>
 
 using namespace std;
@@ -8,6 +9,10 @@ static GLuint scene_program = 0;
 static GLuint screen_program = 0;
 static GLuint scene_texture = 0;
 static GLuint scene_fbo = 0;
+static GLuint trail_program = 0;
+static GLuint trail_vao = 0;
+static GLuint trail_vbo = 0;
+static float pixel_scale = 1.0f;
 
 static void make_scene_texture(int width, int height) {
     glGenTextures(1, &scene_texture);
@@ -24,11 +29,47 @@ static void make_scene_texture(int width, int height) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
+static void make_trail_buffer() {
+    glGenVertexArrays(1, &trail_vao);
+    glGenBuffers(1, &trail_vbo);
+
+    glBindVertexArray(trail_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, trail_vbo);
+
+    glBufferData(GL_ARRAY_BUFFER, sizeof(TrailPoint) * TRAIL_LENGTH, NULL, GL_DYNAMIC_DRAW);
+
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(TrailPoint), (void*)offsetof(TrailPoint, x));
+    glEnableVertexAttribArray(0);
+
+    glVertexAttribPointer(1, 1, GL_FLOAT, GL_FALSE, sizeof(TrailPoint), (void*)offsetof(TrailPoint, life));
+    glEnableVertexAttribArray(1);
+}
+
 void init_rendering(int screen_width, int screen_height) {
     init_quad();
     scene_program = make_program("fullscreen.vert", "background.frag");
     screen_program = make_program("fullscreen.vert", "screen.frag");
     make_scene_texture(screen_width, screen_height);
+
+    trail_program = make_program("trail.vert", "trail.frag");
+    make_trail_buffer();
+    pixel_scale = screen_width / WINDOW_WIDTH;
+}
+
+static void draw_trail(Game& game) {
+    glUseProgram(trail_program);
+    glUniform2f(glGetUniformLocation(trail_program, "uWindowSize"), WINDOW_WIDTH, WINDOW_HEIGHT);
+    glUniform1f(glGetUniformLocation(trail_program, "uPixelScale"), pixel_scale);
+
+    glBindVertexArray(trail_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, trail_vbo);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(game.trail), game.trail);
+
+    glEnable(GL_PROGRAM_POINT_SIZE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDrawArrays(GL_POINTS, 0, TRAIL_LENGTH);
+    glDisable(GL_BLEND);
 }
 
 void draw_scene(Game& game, float time) {
@@ -54,6 +95,8 @@ void draw_scene(Game& game, float time) {
 
     glBindVertexArray(quad_vao);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+    draw_trail(game);
 }
 
 void draw_screen(Game& game) {
