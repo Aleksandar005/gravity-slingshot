@@ -84,3 +84,7 @@ Moguće je ići samo sa nižeg nivoa na viši, odnosno ne postoje penali ukoliko
 - Slika broda: Kenney, „Space Shooter Redux“ (https://kenney.nl/assets/space-shooter-redux), licenca CC0.
 - `stb_image.h` (`external/stb/`), za učitavanje slike, kao na vežbama.
 - Nije korišćen zvuk.
+
+## Video
+
+Demonstracija: https://drive.google.com/file/d/1uxNp-FwwC1Ul1MzwhRtGy18sQ8nqaLPh/view?usp=sharing
