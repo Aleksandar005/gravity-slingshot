@@ -71,7 +71,7 @@ void update_game(Game& game, GLFWwindow* window, float dt) {
     }
 
     if (game.launched) {
-        move_probe(game.probe, game.planets, PLANET_COUNT, dt);
+        move_probe(game.probe, game.planets, PLANET_COUNT, game.goal_y, dt);
 
         if (distance_between(game.probe.x, game.probe.y, GOAL_X, game.goal_y) < GOAL_RADIUS + PROBE_RADIUS) {
             game.score++;

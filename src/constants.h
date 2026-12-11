@@ -10,3 +10,4 @@ const float OUT_MARGIN = 600.0f;
 const int PLANET_COUNT = 4;
 const float GOAL_X = 1190.0f;
 const float GOAL_RADIUS = 30.0f;
+const float BLACK_HOLE_MASS = 20000.0f;
