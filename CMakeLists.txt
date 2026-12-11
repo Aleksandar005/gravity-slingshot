@@ -14,7 +14,8 @@ add_executable(gravity_slingshot
     src/main.cpp
     src/opengl.cpp
     src/physics.cpp
-    src/game.cpp)
+    src/game.cpp
+    src/rendering.cpp)
 target_include_directories(gravity_slingshot PRIVATE src)
 target_link_libraries(gravity_slingshot PRIVATE glfw glad ${CMAKE_DL_LIBS})
 target_compile_definitions(gravity_slingshot PRIVATE
