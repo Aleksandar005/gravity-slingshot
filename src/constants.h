@@ -7,6 +7,6 @@ const float START_Y = 360.0f;
 const float PROBE_RADIUS = 8.0f;
 const float GRAVITY = 2000.0f;
 const float OUT_MARGIN = 600.0f;
-const int PLANET_COUNT = 10;
+const int PLANET_COUNT = 4;
 const float GOAL_X = 1190.0f;
 const float GOAL_RADIUS = 30.0f;

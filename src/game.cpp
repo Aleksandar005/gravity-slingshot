@@ -1,0 +1,91 @@
+#include "game.h"
+#include <glad/gl.h>
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+#include <cstdlib>
+#include <ctime>
+#include <string>
+
+using namespace std;
+
+static float random_between(float low, float high) {
+    return low + (high - low) * (float)rand() / (float)RAND_MAX;
+}
+
+static void make_planets(Planet planets[], int count) {
+    float column = 850.0f / count;
+    for (int i = 0; i < count; i++) {
+        planets[i].x = 250.0f + i * column + random_between(0.35f * column, 0.65f * column);
+        planets[i].y = random_between(100.0f, 620.0f);
+        planets[i].radius = random_between(0.15f * column, 0.35f * column);
+        planets[i].r = random_between(0.3f, 1.0f);
+        planets[i].g = random_between(0.3f, 1.0f);
+        planets[i].b = random_between(0.3f, 1.0f);
+    }
+}
+
+static void reset_probe(Game& game) {
+    game.probe = {START_X, START_Y, 0.0f, 0.0f};
+    game.launched = false;
+}
+
+static void new_level(Game& game) {
+    make_planets(game.planets, PLANET_COUNT);
+    game.goal_y = random_between(100.0f, 620.0f);
+    reset_probe(game);
+}
+
+void start_game(Game& game) {
+    srand(time(NULL));
+    game.score = 0;
+    game.aiming = false;
+    game.aim_x = 0.0f;
+    game.aim_y = 0.0f;
+    new_level(game);
+}
+
+void update_game(Game& game, GLFWwindow* window, float dt) {
+    double mouse_x, mouse_y;
+    glfwGetCursorPos(window, &mouse_x, &mouse_y);
+    mouse_y = WINDOW_HEIGHT - mouse_y;
+    bool pressed = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+
+    if (pressed && !game.launched && !game.aiming) {
+        game.aiming = true;
+        game.start_x = mouse_x;
+        game.start_y = mouse_y;
+    }
+
+    game.aim_x = 0.0f;
+    game.aim_y = 0.0f;
+    if (game.aiming) {
+        game.aim_x = game.start_x - mouse_x;
+        game.aim_y = game.start_y - mouse_y;
+    }
+
+    if (!pressed && game.aiming) {
+        game.probe.vx = game.aim_x * 2.0f;
+        game.probe.vy = game.aim_y * 2.0f;
+        game.aiming = false;
+        game.launched = true;
+    }
+
+    if (game.launched) {
+        move_probe(game.probe, game.planets, PLANET_COUNT, dt);
+
+        if (distance_between(game.probe.x, game.probe.y, GOAL_X, game.goal_y) < GOAL_RADIUS + PROBE_RADIUS) {
+            game.score++;
+            string title = "Gravity Slingshot - points: " + to_string(game.score);
+            glfwSetWindowTitle(window, title.c_str());
+            new_level(game);
+        }
+
+        if (probe_crashed(game.probe, game.planets, PLANET_COUNT)) {
+            reset_probe(game);
+        }
+    }
+
+    if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS) {
+        reset_probe(game);
+    }
+}

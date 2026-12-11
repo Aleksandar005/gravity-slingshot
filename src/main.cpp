@@ -3,29 +3,11 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include <string>
-#include <cstdlib>
-#include <ctime>
 #include "opengl.h"
 #include "constants.h"
-#include "physics.h"
+#include "game.h"
 
 using namespace std;
-
-float random_between(float low, float high) {
-    return low + (high - low) * (float)rand() / (float)RAND_MAX;
-}
-
-void make_planets(Planet planets[], int count) {
-    float column = 850.0f / count;
-    for (int i = 0; i < count; i++) {
-        planets[i].x = 250.0f + i * column + random_between(0.35f * column, 0.65f * column);
-        planets[i].y = random_between(100.0f, 620.0f);
-        planets[i].radius = random_between(0.15f * column, 0.35f * column);
-        planets[i].r = random_between(0.3f, 1.0f);
-        planets[i].g = random_between(0.3f, 1.0f);
-        planets[i].b = random_between(0.3f, 1.0f);
-    }
-}
 
 int main() {
     if (!glfwInit()) {
@@ -69,17 +51,9 @@ int main() {
     glBindFramebuffer(GL_FRAMEBUFFER, scene_fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, scene_texture, 0);
 
-    srand(time(NULL));
-    Planet planets[PLANET_COUNT];
-    make_planets(planets, PLANET_COUNT);
+    Game game;
+    start_game(game);
 
-    float goal_y = random_between(100.0f, 620.0f);
-    int score = 0;
-
-    Probe probe = {START_X, START_Y, 0.0f, 0.0f};
-    bool aiming = false;
-    bool launched = false;
-    double start_x = 0.0, start_y = 0.0;
     float last_time = glfwGetTime();
 
     while (!glfwWindowShouldClose(window)) {
@@ -101,41 +75,7 @@ int main() {
             dt = 0.05f;
         }
 
-        if (pressed && !launched && !aiming) {
-            aiming = true;
-            start_x = mouse_x;
-            start_y = mouse_y;
-        }
-        if (!pressed && aiming) {
-            probe.vx = (start_x - mouse_x) * 2.0f;
-            probe.vy = (start_y - mouse_y) * 2.0f;
-            aiming = false;
-            launched = true;
-        }
-        if (launched) {
-            move_probe(probe, planets, PLANET_COUNT, dt);
-
-            if (distance_between(probe.x, probe.y, GOAL_X, goal_y) < GOAL_RADIUS + PROBE_RADIUS) {
-                score++;
-                string title = "Gravity Slingshot - points: " + to_string(score);
-                glfwSetWindowTitle(window, title.c_str());
-
-                make_planets(planets, PLANET_COUNT);
-                goal_y = random_between(100.0f, 620.0f);
-                probe = {START_X, START_Y, 0.0f, 0.0f};
-                launched = false;
-            }
-
-            if (probe_crashed(probe, planets, PLANET_COUNT)) {
-                probe = {START_X, START_Y, 0.0f, 0.0f};
-                launched = false;
-            }
-        }
-
-        if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS) {
-            probe = {START_X, START_Y, 0.0f, 0.0f};
-            launched = false;
-        }
+        update_game(game, window, dt);
 
         glBindFramebuffer(GL_FRAMEBUFFER, scene_fbo);
         glClearColor(0.05f, 0.03f, 0.12f, 1.0f);
@@ -147,16 +87,12 @@ int main() {
         for (int i = 0; i < PLANET_COUNT; i++) {
             string place = "uPlanets[" + to_string(i) + "]";
             string paint = "uPlanetColors[" + to_string(i) + "]";
-            glUniform3f(glGetUniformLocation(program, place.c_str()), planets[i].x, planets[i].y, planets[i].radius);
-            glUniform3f(glGetUniformLocation(program, paint.c_str()), planets[i].r, planets[i].g, planets[i].b);
+            glUniform3f(glGetUniformLocation(program, place.c_str()), game.planets[i].x, game.planets[i].y, game.planets[i].radius);
+            glUniform3f(glGetUniformLocation(program, paint.c_str()), game.planets[i].r, game.planets[i].g, game.planets[i].b);
         }
-        float aim_x = 0.0f, aim_y = 0.0f;
-        if (aiming) {
-            aim_x = start_x - mouse_x;
-            aim_y = start_y - mouse_y;
-        }
-        glUniform2f(glGetUniformLocation(program, "uAim"), aim_x, aim_y);
-        glUniform2f(glGetUniformLocation(program, "uProbe"), probe.x, probe.y);
+
+        glUniform2f(glGetUniformLocation(program, "uAim"), game.aim_x, game.aim_y);
+        glUniform2f(glGetUniformLocation(program, "uProbe"), game.probe.x, game.probe.y);
         glUniform1f(glGetUniformLocation(program, "uProbeRadius"), PROBE_RADIUS);
 
         glUniform2f(glGetUniformLocation(program, "uWindowSize"), WINDOW_WIDTH, WINDOW_HEIGHT);
@@ -167,7 +103,7 @@ int main() {
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glUseProgram(screen_program);
         glUniform2f(glGetUniformLocation(screen_program, "uWindowSize"), WINDOW_WIDTH, WINDOW_HEIGHT);
-        glUniform2f(glGetUniformLocation(screen_program, "uGoal"), GOAL_X, goal_y);
+        glUniform2f(glGetUniformLocation(screen_program, "uGoal"), GOAL_X, game.goal_y);
         glUniform1f(glGetUniformLocation(screen_program, "uGoalRadius"), GOAL_RADIUS);
 
         glBindTexture(GL_TEXTURE_2D, scene_texture);
